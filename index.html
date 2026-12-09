@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1A1A1A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>QASYQ Ротация меню</title>
+<meta name="claude:search" content="Мобильная страница ротации меню кухни в фирменных цветах QASYQ: что вводится и выводится с заменой по оборудованию и составу на этой и следующих неделях, план на четыре недели, банк выведенных блюд и блюда в разработке со статусом отработки. Выглядит как приложение с вкладками и карточками блюд, похоже на доску замен меню.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for kitchen staff, calm and exact
+   IDEA the swap board on the kitchen pass: what leaves the menu, what comes in, on which station
+   PICTURE the week's swap board itself: out → in rows grouped by station
+   COLOUR QASYQ brand book 2026: #1A1A1A, #F57C00, #FFF3E0, #919191, #F6F6F6
+   TYPE Manrope SemiBold/Bold for titles, Inter Regular/Medium for text (brand book)
+   LAYOUT phone first: black header with orange accent and tabs, then the board; 860px+ two columns */
+:root{color-scheme:light dark;--bg:light-dark(#F6F6F6,#121212);--ink:light-dark(#1A1A1A,#F6F6F6);--mute:light-dark(#5c5c5c,#b5b5b5);--line:light-dark(#e3e3e3,#2e2e2e);--card:light-dark(#ffffff,#1e1e1e);--soft:light-dark(#F6F6F6,#262626);--grey:#919191;--org:#F57C00;--cream:light-dark(#FFF3E0,#3a2a14);--red:#F57C00;--mus:#F57C00;--ok:light-dark(#1f7a4d,#5fc794);--warn:light-dark(#b45309,#f0a050);--bad:light-dark(#b42318,#f07a6a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+h1,h2,h3,h4{font-family:Manrope,Inter,sans-serif;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0;text-wrap:balance}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:#1A1A1A;color:#fff;border-bottom:4px solid var(--org);padding-top:max(14px,env(safe-area-inset-top))}
+.brand{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding-bottom:12px}
+.brand h1{font-size:clamp(26px,6vw,40px)}
+.brand p{margin:4px 0 0;font-size:14px;color:#cfcfcf}
+.brand h1 b{color:var(--org)}
+.stamp{font-size:13px;opacity:.85;text-align:right;white-space:nowrap}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid #919191;background:transparent;color:#fff;font-weight:500;cursor:pointer}
+.tab[aria-selected=true]{background:var(--org);color:#1A1A1A;border-color:var(--org);font-weight:600}
+</style>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div><h1><b>QASYQ</b> Ротация меню</h1><p>Что вводим, что выводим, что в разработке</p></div>
+      <div class="stamp" id="stamp"></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Разделы">
+      <button class="tab" role="tab" data-v="week" id="t-week">Эта неделя</button>
+      <button class="tab" role="tab" data-v="next" id="t-next">Следующая</button>
+      <button class="tab" role="tab" data-v="plan" id="t-plan">План 4 недели</button>
+      <button class="tab" role="tab" data-v="dev" id="t-dev">В разработке</button>
+      <button class="tab" role="tab" data-v="bank" id="t-bank">Банк</button>
+    </nav>
+  </div>
+</header>
+
+<style>
+main{padding-block:18px 40px}
+.vhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px;margin-bottom:14px}
+.vhead h2{font-size:clamp(24px,5vw,34px)}
+.vhead .sub{color:var(--mute);font-size:15px}
+.note{background:var(--card);border-left:4px solid var(--org);border-radius:8px;padding:10px 14px;font-size:14px;color:var(--mute);margin:0 0 16px}
+.board{display:grid;gap:10px}
+.swap{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch;border:1px solid var(--line);border-radius:16px;padding:12px;background:var(--card)}
+.st{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mute);font-weight:500}
+.out,.in{border-radius:12px;padding:10px 12px}
+.out{background:var(--soft)}
+.out b{text-decoration:line-through;text-decoration-color:var(--grey);text-decoration-thickness:2px;font-weight:600}
+.in{background:var(--cream);border:1.5px solid var(--org)}
+.in b{font-weight:700}
+.lab{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
+.arrow{align-self:center;font-size:22px;color:var(--org);font-weight:700}
+.meta{font-size:13px;color:var(--mute);margin-top:4px}
+.chip{display:inline-block;font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;margin-top:6px;white-space:nowrap}
+.c-ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+.c-warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.c-bad{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
+.why{grid-column:1/-1;font-size:14px;color:var(--mute);margin:0}
+details.ttk{grid-column:1/-1;border-top:1px dashed var(--line);padding-top:8px}
+details.ttk summary{cursor:pointer;font-weight:600;font-size:15px;min-height:32px;display:flex;align-items:center}
+.ttk table{width:100%;border-collapse:collapse;font-size:14px;margin-top:6px}
+.ttk td{padding:5px 0;border-bottom:1px solid var(--line)}
+.ttk td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.price{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:8px;font-size:14px}
+.price span{white-space:nowrap}
+.price strong{font-size:18px}
+@media(max-width:520px){.swap{grid-template-columns:minmax(0,1fr)}.arrow{justify-self:center;transform:rotate(90deg);line-height:1}}
+@media(min-width:860px){.board.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<main class="wrap" id="view" aria-live="polite"></main>
+
+<style>
+.wk{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;background:var(--card)}
+.wk h3{font-size:20px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.wk h3 small{font-size:14px;font-weight:500;color:var(--mute)}
+.wk.now{border:2px solid var(--org)}
+.pairs{list-style:none;margin:10px 0 0;padding:0}
+.pairs li{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.pairs li .o{color:var(--mute);text-decoration:line-through}
+.pairs li .a{color:var(--org);font-weight:800;text-align:center}
+.pairs li .n{font-weight:600}
+.pairs li .s{grid-column:1/-1;font-size:13px;color:var(--mute);margin-top:-4px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ctl input{flex:1 1 220px;min-height:44px;font:inherit;font-size:16px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.f{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;font-weight:500}
+.f[aria-pressed=true]{background:#1A1A1A;color:#fff;border-color:#1A1A1A}
+:root[data-theme=dark] .f[aria-pressed=true]{background:var(--org);color:#1A1A1A;border-color:var(--org)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .f[aria-pressed=true]{background:var(--org);color:#1A1A1A;border-color:var(--org)}}
+.cards{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.dc{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--card)}
+.dc h4{margin:0;font-size:16px;font-weight:700;line-height:1.3}
+.dc p{margin:6px 0 0;font-size:14px;color:var(--mute)}
+.dc .row{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;margin-top:6px}
+.dc .row span{white-space:nowrap}
+.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}
+.tally div{border-radius:12px;padding:10px 12px;background:var(--card);border:1px solid var(--line)}
+.tally b{font-family:Manrope,Inter,sans-serif;display:block;font-size:clamp(24px,6vw,32px);line-height:1}
+.tally span{font-size:13px;color:var(--mute)}
+.empty{color:var(--mute);padding:24px 0;text-align:center}
+footer{color:var(--mute);font-size:13px;padding-bottom:max(24px,env(safe-area-inset-bottom))}
+</style>
+<footer class="wrap">Себестоимость недели 1 — по ценам закупа iiko «Эталон» на 09.12.2026, самый дорогой город, бокс включён. Остальные блюда — по реестру отработок. Цена при фудкосте 35%, потолок 1 000 ₸. Даты недель — рабочие, уточняются после каждого еженедельного разбора.</footer>
+
+<script>
+{
+const P35=c=>Math.ceil(c/0.35/10)*10;
+const esc=s=>String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const UPDATED='09.12.2026';
+
+const WEEKS=[
+ {n:1,from:'2026-12-14',to:'2026-12-20',state:'Согласовано на совещании 08.12',pairs:[
+  {st:'Сковорода',pr:'Говядина → говядина',out:'Казан-кебаб',outN:371,inn:'Говядина в томатном соусе',why:'Та же промышленная сковорода. Самостоятельное блюдо с картофелем.',cost:334.64,city:'Актау',out_g:'200 г',
+   ttk:[['Говядина в томатном соусе ПФ','200 г'],['— в т. ч. запечённая говядина ПФ (новый)','30 г'],['— в т. ч. картофель запечённый','110 г'],['Бокс 750 мл','1 шт']],stt:'ok',sttT:'ТТК готова · отработка'},
+  {st:'Сковорода',pr:'Говядина → говядина',out:'Бефстроганов',outN:431,inn:'Говядина с грибами и запечённым картофелем',why:'Говядина урезана до 30 г, чтобы уложиться в 1 000 ₸. Шефу оценить вид порции.',cost:339.59,city:'Усть-Каменогорск',out_g:'≈180 г',
+   ttk:[['Говядина с грибами ПФ','80 г'],['Картофель запечённый','100 г'],['Бокс 750 мл','1 шт']],stt:'warn',sttT:'ТТК готова · проверить порцию'},
+  {st:'Котёл',pr:'Суп · полная замена',out:'Мексиканский суп',outN:268,inn:'Суп с курицей Венгерский',why:'Мексиканский почти не продаётся — меняем полностью, говядину на курицу. Сухую фасоль завести в iiko.',cost:166.65,city:'Усть-Каменогорск',out_g:'300 г',
+   ttk:[['Суп Венгерский ПФ','300 г'],['Бокс 500 мл','1 шт']],stt:'ok',sttT:'ТТК готова · отработка'},
+  {st:'Котёл',pr:'Суп с колбасками → суп с колбасками',out:'Солянка',outN:1628,inn:'Охотничий суп',why:'Аналог по составу: колбаски «Кнут». В меню — «Охотничий суп».',cost:168.81,city:'Усть-Каменогорск',out_g:'300 г',
+   ttk:[['Охотничий суп ПФ','300 г'],['Бокс 500 мл','1 шт']],stt:'ok',sttT:'ТТК готова · отработка'},
+  {st:'Холодный цех',pr:'Салат · без ограничений',out:'Салат «Малибу»',outN:1130,inn:'Салат «Нежность»',why:'Карта шефа на 170 г приведена к стандарту 150 г.',cost:252.73,city:'Усть-Каменогорск',out_g:'150 г',
+   ttk:[['Салатная масса «Нежность» ПФ','140 г'],['Сыр гауда (посыпка)','10 г'],['Бокс 750 мл','1 шт']],stt:'ok',sttT:'ТТК готова · отработка'}]},
+ {n:2,from:'2026-12-21',to:'2026-12-27',state:'Черновик, уточним по продажам недели 1',pairs:[
+  {st:'Сковорода',pr:'Говядина → говядина',out:'Мясо по-тайски',outN:647,inn:'Говядина по-мексикански',why:'Та же запечённая говядина, что в неделе 1.',cost:null,stt:'bad',sttT:'Нет себестоимости'},
+  {st:'Сковорода',pr:'Курица → курица',out:'Фрикасе',outN:439,inn:'Курица терияки со сладким чили',why:'Фрикасе продаётся слабо; основа для «Альфредо» остаётся.',cost:324.12,stt:'ok',sttT:'Готово к вводу'},
+  {st:'Котёл',pr:'Суп · полная замена',out:'Гороховый суп',outN:651,inn:'Крем-суп из тыквы',why:'Гороховый — на колбасках «Кнут», как Охотничий из недели 1, поэтому второй суп с колбасками не нужен. Тот же котёл и блендер.',cost:192.52,stt:'ok',sttT:'Готово к вводу'},
+  {st:'Холодный цех',pr:'Салат · без ограничений',out:'Морковь по-корейски',outN:568,inn:'Салат «Курица с морковью по-корейски и грецким орехом»',why:'Заготовка корейской моркови остаётся.',cost:249.94,stt:'ok',sttT:'Готово к вводу'},
+  {st:'Завтраки',pr:'Завтрак → завтрак',out:'Омлет по-домашнему',outN:110,inn:'Омлет с курицей и грибами',why:'Самые слабые продажи в меню; пласт омлета тот же.',cost:365.46,stt:'warn',sttT:'Выше 1 000 ₸ при 35%'}]},
+ {n:3,from:'2026-12-28',to:'2027-01-03',state:'Черновик',pairs:[
+  {st:'Сковорода',pr:'Курица → курица',out:'Дапанжи',outN:978,inn:'Жаркое с курицей и овощами',why:'Берёт готовый запечённый картофель.',cost:347.98,stt:'ok',sttT:'Готово к вводу'},
+  {st:'Котёл',pr:'Говядина → говядина',out:'Борщ с говядиной',outN:412,inn:'Щавелевый суп с говяжьими фрикадельками',why:'Борщ с курицей остаётся. Проверить щавель зимой.',cost:253.34,stt:'ok',sttT:'Готово к вводу'},
+  {st:'Холодный цех',pr:'Салат · без ограничений',out:'Салат «Витаминный»',outN:876,inn:'Салат «Острый куриный»',why:'Те же пекинская капуста и корейская морковь.',cost:236.35,stt:'ok',sttT:'Готово к вводу'},
+  {st:'Печь',pr:'Курица → курица',out:'Грудка с ореховым соусом',outN:670,inn:'Куриная грудка с грибами',why:'Та же печь, тот же ПФ запечённой грудки.',cost:326.66,stt:'ok',sttT:'Готово к вводу'},
+  {st:'Завтраки',pr:'Завтрак → завтрак',out:'Деревенский завтрак',outN:137,inn:'Омлет с колбасой',why:'Тот же пласт омлета.',cost:347.7,stt:'warn',sttT:'ТТК не сверена'}]},
+ {n:4,from:'2027-01-04',to:'2027-01-10',state:'Черновик, зависит от продаж новинок',pairs:[
+  {st:'Сковорода',pr:'Курица → курица',out:'Жареный рис',outN:898,inn:'Тушёная цветная капуста с куриным филе',why:'Курица на сковороде, карта готова.',cost:341.97,stt:'ok',sttT:'Готово к вводу'},
+  {st:'Детское',pr:'Детское → детское',out:'Суп «Алфавит»',outN:300,inn:'Куриный суп со звёздочками',why:'Прямой аналог для детского меню. Карта есть только у шефа.',cost:null,stt:'bad',sttT:'Нет в реестре'},
+  {st:'Холодный цех',pr:'Салат · без ограничений',out:'Салат «Пекин»',outN:857,inn:'Салат «Куриный с кукурузой»',why:'Запечённая курица уже в работе.',cost:273.89,stt:'ok',sttT:'Готово к вводу'},
+  {st:'Паста',pr:'Фарш → тот же фарш',out:'Спагетти Болоньезе',outN:399,inn:'Гнёзда с фаршем',why:'Тот же фарш для котлет по-домашнему (говядина и курица), паста на пасту.',cost:264.72,stt:'ok',sttT:'Готово к вводу'},
+  {st:'Завтраки',pr:'Завтрак → завтрак',out:'Крок',outN:350,inn:'Тостерный хлеб с колбасой',why:'Близкая сборка.',cost:370.24,stt:'warn',sttT:'Выше 1 000 ₸ при 35%'}]}
+];
+
+const DEV_RAW=[["Бифштекс","Горячее","ready","130 г, без гарнира",363.19,""],["Крем-суп брокколи","Супы","ready","300 г",189.45,""],["Курица с овощами","Горячее","ready","200 г, без гарнира",260.27,""],["Острая курица Шрирача","Горячее","ready","160 г, без гарнира",332.58,""],["Панна-котта с соусом манго","Десерты","ready","120 г",292.61,""],["Салат Рубин","Салаты","ready","150 г",229.74,""],["Сырный суп","Супы","ready","300 г",169.39,""],["Говядина с запечённым картофелем","Горячее","cost","290 г",519,"Себестоимость выше 400 ₸ на 119 ₸"],["Говядина с соусом «Терияки»","Горячее","cost","175 г",568.27,"Себестоимость выше 400 ₸ на 168 ₸"],["Салат Цезарь","Салаты","ready","150 г",348.67,""],["Сырные палочки","Закуски и выпечка","cost","5 шт. (~125 г, проверить)",608.99,"Себестоимость выше 400 ₸ на 209 ₸"],["Сэндвич с казан-кебабом","Закуски и выпечка","cost","250 г",449.79,"Себестоимость выше 400 ₸ на 50 ₸"],["Сэндвич с фрикасе","Закуски и выпечка","cost","1 порция",540.26,""],["Ганфан","Горячее","missing","выход не утверждён",null,"Нужны граммы соусной основы и риса на порцию, расход воды и масла."],["Гнёзда с фаршем","Горячее","ready","1 шт. · 75 г сухих макарон",264.72,""],["Говядина в сливочно-горчичном соусе","Горячее","missing","не сверен",null,"Нет раскладки соусной основы на порцию и цены горчицы."],["Говядина запечённая под сыром","Горячее","missing","200 г",null,"Запечённая говядина посчитана в неделе 1 — можно досчитать."],["Говядина запечённая с овощами в устричном соусе","Горячее","missing","150 г",null,"Нужны цены устричного соуса в Актау и брокколи."],["Говядина с брокколи в устричном соусе","Горячее","missing","не сверен",null,"Нет раскладки говядины, брокколи и устричного соуса на порцию."],["Говядина с грибами и перцем","Горячее","missing","135 г",495.34,"Сколько масла уходит на обжарку?"],["Говядина с овощами «Сладкий чили»","Горячее","cost","185 г",611.86,"Снизить себестоимость на 212 ₸."],["Говядина с рисом по-азиатски","Горячее","missing","",null,"Нужны новые граммы лука и моркови после изменения рецептуры."],["Говяжьи гнёзда с грибами и сыром","Горячее","ready","90 г",354.17,""],["Говяжьи тефтели с брокколи","Горячее","missing","145 г",null,"Масло для обжарки лука не заложено."],["Жаркое из курицы","Горячее","missing","170 г",null,"Указать граммы соевого соуса на порцию."],["Жаркое с запечённой говядиной","Горячее","missing","250 г",null,"Выбрать воду или куриный бульон (100 г)."],["Жаровня с говядиной","Горячее","cost","200 г",596.67,"Снизить себестоимость на 197 ₸."],["Завтрак по-турецки","Завтраки","missing","120 г основы, 1 яйцо, 40 г хлеба",null,"Указать норму зелёного лука и масла."],["Запеканка картофельная с куриным фаршем","Горячее","missing","250 г",null,"Не задан расход масла на обжарку фарша."],["Зразы картофельные с куриным фаршем и сыром","Горячее","missing","300 г / 2 шт.",null,"Не указан расход масла на обжарку и фритюр."],["Картофельно-овощные медальоны","Горячее","missing","295 г / 3 шт.",null,"Соль «по вкусу»; не подтверждён выход пюре."],["Картофельные гнёзда с грибами","Горячее","ready","170 г",246.96,""],["Картофельные крокеты с сыром","Закуски и выпечка","missing","200 г / 2 шт.",null,"В карте два разных веса сыра — 50 и 10 г."],["Куриное рагу с зелёным горошком","Горячее","missing","210 г",372.43,"Нет массы нетто горошка в Актау."],["Куриное филе с фасолью","Горячее","cost","200 г",482.31,"Снизить себестоимость на 82 ₸."],["Куриные биточки с сыром","Горячее","missing","105 г",null,"Уточнить, какой куриный фарш заложен."],["Куриные гнёзда с грибами и сыром","Горячее","missing","",null,"Нет состава и выхода после печи."],["Куриные рулетики с сыром","Горячее","ready","85 г",274.87,""],["Курица в имбирно-соевом соусе","Горячее","missing","не сверен",null,"Нужна раскладка на одну порцию."],["Курица в сливочном соусе с брокколи","Горячее","missing","не сверен",null,"Нужна закладка и цены брокколи."],["Курица в устрично-чесночном соусе","Горячее","missing","не сверен",null,"Нужны граммы и цена устричного соуса в Актау."],["Курица с грибами в соевом соусе","Горячее","missing","",null,"Нет состава и выхода."],["Курица с грибами в соусе сладкий чили","Горячее","missing","140 г",352.35,"Сколько масла уходит на жарку?"],["Курица с грибами в соусе терияки","Горячее","missing","не указан",336.15,"Нет нормы масла и веса готового блюда."],["Макароны с курицей (запеканка)","Горячее","ready","180 г",303.27,""],["Макароны с курицей в соусе из брокколи","Горячее","ready","230 г",278.32,""],["Мясо по-французски","Горячее","cost","320 г",521.78,"Снизить себестоимость на 122 ₸."],["Ньокки с грибами","Горячее","missing","300 г",null,"Указать граммы ньокки и зажарки в порции."],["Ньокки с сосисками","Горячее","missing","300 г",null,"Указать граммы ньокки и зажарки в порции."],["Омлет","Завтраки","ready","210 г",378.55,""],["Острый салат с мясом","Салаты","cost","150 г",472.05,"Снизить себестоимость на 72 ₸."],["Охотничьи колбаски с картофелем и овощами","Горячее","missing","не сверен",null,"Нет раскладки по граммам."],["Пицца с пепперони","Закуски и выпечка","missing","100 г",null,"Неизвестен выход из замеса."],["Салат «Курица со свеклой»","Салаты","ready","150 г",273.99,""],["Салат «Сытный куриный»","Салаты","ready","150 г",276.16,""],["Салат «Цезарь» с курицей","Салаты","missing","150 г",209.9,"Подтвердить сорт сыра и томата."],["Салат из огурцов с мясом","Салаты","missing","150 г",null,"Нет состава и граммов."],["Фунчоза с фаршем","Горячее","missing","250 г",null,"Нужна цена сухой фунчозы и норма чили."],["Шашлык куриный","Горячее","missing","40 г готового / 80 г ПФ",null,"Нет цен на кефир и кориандр."],["Шашлычки из баранины","Горячее","missing","46 г готового / 86 г ПФ",null,"Нет цены кинзы."],["Яйцо с сосисками","Завтраки","missing","не указан",461.83,"Общий выход неизвестен."],["Щавелевый суп с куриными фрикадельками","Супы","ready","300 г",215.95,""],["Сливочный суп грибной","Супы","ready","300 г",368.63,""],["Суп куриный с гречкой","Супы","ready","300 г",125.55,""]];
+
+const BANK=[['Казан-кебаб','Сковорода · говядина',371,1],['Бефстроганов','Сковорода · говядина',431,1],['Мексиканский суп','Котёл · говядина',268,1],['Солянка','Котёл · колбаски',1628,1],['Салат «Малибу»','Холодный цех',1130,1],['Мясо по-тайски','Сковорода · говядина',647,2],['Фрикасе','Сковорода · курица',439,2],['Гороховый суп','Котёл · колбаски',651,2],['Морковь по-корейски','Холодный цех',568,2],['Омлет по-домашнему','Завтраки',110,2],['Дапанжи','Сковорода · курица',978,3],['Борщ с говядиной','Котёл · говядина',412,3],['Салат «Витаминный»','Холодный цех',876,3],['Грудка с ореховым соусом','Печь · курица',670,3],['Деревенский завтрак','Завтраки',137,3],['Жареный рис','Сковорода · курица',898,4],['Суп «Алфавит»','Детское',300,4],['Салат «Пекин»','Холодный цех',857,4],['Спагетти Болоньезе','Паста · фарш',399,4],['Крок','Завтраки',350,4]];
+
+const planned=new Set(WEEKS.flatMap(w=>w.pairs.map(p=>p.inn)));
+const alias={'Говядина запечённая в томатном соусе':1,'Гречневый охотничий суп':1,'Суп с курицей Венгерский':1};
+const DEV=DEV_RAW.filter(d=>!planned.has(d[0])&&!alias[d[0]]).map(([name,cat,st,y,cost,why])=>({name,cat,st,y,cost,why}));
+
+const fmtD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const dm=s=>fmtD(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
+const today=new Date();today.setHours(0,0,0,0);
+let cur=WEEKS.findIndex(w=>today>=fmtD(w.from)&&today<=fmtD(w.to));
+const before=today<fmtD(WEEKS[0].from);
+if(cur<0)cur=before?0:WEEKS.length-1;
+document.getElementById('stamp').innerHTML='Обновлено<br>'+UPDATED;
+
+const chip=(k,t)=>`<span class="chip c-${k}">${esc(t)}</span>`;
+const priceLine=p=>{
+ if(p.cost==null)return '';
+ const pr=P35(p.cost);
+ return `<div class="price"><span>Себестоимость <strong>${p.cost.toFixed(0)} ₸</strong>${p.city?' · '+esc(p.city):''}</span><span>Цена при 35% <strong>${pr.toLocaleString('ru-RU')} ₸</strong></span></div>`;
+};
+const swap=p=>`<article class="swap">
+ <div class="st"><span>${esc(p.st)} · ${esc(p.pr)}</span><span>${p.out_g?esc(p.out_g):''}</span></div>
+ <div class="out"><span class="lab">Выводим</span><b>${esc(p.out)}</b><div class="meta">${p.outN} шт. в неделю · в банк</div></div>
+ <div class="arrow" aria-hidden="true">→</div>
+ <div class="in"><span class="lab">Вводим</span><b>${esc(p.inn)}</b><br>${chip(p.stt,p.sttT)}</div>
+ <p class="why">${esc(p.why)}</p>
+ ${p.cost!=null||p.ttk?`<details class="ttk"${p.ttk?'':' open'}><summary>${p.ttk?'Отдача порции и цена':'Цена'}</summary>${p.ttk?'<table>'+p.ttk.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td></tr>`).join('')+'</table>':''}${priceLine(p)}</details>`:''}
+</article>`;
+
+const weekView=(i,label)=>{
+ const w=WEEKS[i];
+ if(!w)return `<p class="empty">Неделя ${i+1} ещё не запланирована.</p>`;
+ return `<div class="vhead"><h2>${label}: неделя ${w.n}</h2><span class="sub">${dm(w.from)} — ${dm(w.to)}</span></div>
+ <p class="note">${esc(w.state)}. Выводим ${w.pairs.length}, вводим ${w.pairs.length}. Выведенные блюда уходят в банк ротации и могут вернуться.</p>
+ <div class="board two">${w.pairs.map(swap).join('')}</div>`;
+};
+
+const planView=()=>`<div class="vhead"><h2>План на 4 недели</h2><span class="sub">пересматривается каждую неделю</span></div>
+ <p class="note">Правила замены: 5 вывели — 5 ввели, на том же оборудовании и с тем же основным составом. Курица меняется на курицу, говядина на говядину. Суп — желательно на аналог, а если суп почти не продаётся, меняем полностью. Сэндвич на сэндвич, завтрак на завтрак, детское на детское. Салаты — без ограничений. После каждой недели смотрим продажи: если новинка продаёт меньше половины выведенного блюда, возвращаем блюдо из банка.</p>
+ ${WEEKS.map((w,i)=>`<section class="wk${i===cur?' now':''}"><h3>Неделя ${w.n}<small>${dm(w.from)} — ${dm(w.to)}${i===cur?(before?' · ближайшая':' · идёт сейчас'):''}</small></h3>
+ <ul class="pairs">${w.pairs.map(p=>`<li><span class="o">${esc(p.out)}</span><span class="a">→</span><span class="n">${esc(p.inn)}</span><span class="s">${esc(p.st)} · ${esc(p.pr)} · ${esc(p.sttT)}</span></li>`).join('')}</ul></section>`).join('')}`;
+
+let devF='all',devQ='';
+const ST={ready:['ok','Готово к вводу'],cost:['warn','Не проходит по цене'],missing:['bad','Нет данных для расчёта']};
+const devCard=d=>{
+ const [k,t]=ST[d.st];
+ const over=d.cost!=null&&P35(d.cost)>1000;
+ return `<article class="dc"><h4>${esc(d.name)}</h4>
+ <div class="row"><span>${esc(d.cat)}</span>${d.y?`<span>${esc(d.y)}</span>`:''}</div>
+ ${chip(k,t)}${d.st==='ready'&&over?' '+chip('warn','> 1 000 ₸ при 35%'):''}
+ ${d.cost!=null?`<div class="row"><span>Себестоимость ${d.cost.toFixed(0)} ₸</span><span>Цена 35%: ${P35(d.cost).toLocaleString('ru-RU')} ₸</span></div>`:''}
+ ${d.why?`<p>${esc(d.why)}</p>`:''}</article>`;
+};
+const devList=()=>DEV.filter(d=>(devF==='all'||d.st===devF)&&(!devQ||(d.name+' '+d.cat).toLowerCase().includes(devQ)));
+const devView=()=>{
+ const n=s=>DEV.filter(d=>d.st===s).length;
+ return `<div class="vhead"><h2>В разработке</h2><span class="sub">${DEV.length} блюд, ещё не вводились</span></div>
+ <div class="tally"><div><b>${n('ready')}</b><span>готовы к вводу</span></div><div><b>${n('cost')}</b><span>не проходят по цене</span></div><div><b>${n('missing')}</b><span>ждут данных от шефа</span></div></div>
+ <div class="ctl"><input id="q" type="search" placeholder="Поиск блюда" value="${esc(devQ)}" aria-label="Поиск блюда">
+ ${[['all','Все'],['ready','Готовы'],['cost','По цене'],['missing','Нет данных']].map(([v,t])=>`<button class="f" data-f="${v}" aria-pressed="${devF===v}">${t}</button>`).join('')}</div>
+ <div class="cards" id="dl">${devList().map(devCard).join('')||'<p class="empty">Ничего не найдено</p>'}</div>`;
+};
+const bankView=()=>`<div class="vhead"><h2>Банк ротации</h2><span class="sub">блюда, которые выведены или будут выведены</span></div>
+ <p class="note">Блюдо из банка можно вернуть, если его замена не пошла, или через 4 недели как свежую позицию. Цифра — продажи за неделю до вывода.</p>
+ <div class="cards">${BANK.map(([n,s,q,w])=>`<article class="dc"><h4>${esc(n)}</h4><div class="row"><span>${esc(s)}</span><span>${q} шт./нед.</span></div>${chip(w<=cur&&!before?'warn':'ok',(w<=cur&&!before?'В банке с недели ':'Уходит в неделю ')+w)}</article>`).join('')}</div>`;
+
+const V={week:()=>weekView(cur,before?'Ближайший ввод':'Эта неделя'),next:()=>weekView(cur+1,'Следующая'),plan:planView,dev:devView,bank:bankView};
+const view=document.getElementById('view');
+const go=v=>{
+ if(!V[v])v='week';
+ document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
+ view.innerHTML=V[v]();
+ if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
+ try{localStorage.setItem('qasyq-rot-tab',v)}catch(e){}
+};
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{go(t.dataset.v);window.scrollTo(0,0)}));
+view.addEventListener('click',e=>{const b=e.target.closest('.f');if(!b)return;devF=b.dataset.f;go('dev')});
+view.addEventListener('input',e=>{if(e.target.id!=='q')return;devQ=e.target.value.trim().toLowerCase();document.getElementById('dl').innerHTML=devList().map(devCard).join('')||'<p class="empty">Ничего не найдено</p>'});
+window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
+let start=location.hash.slice(1);
+if(!V[start]){try{start=localStorage.getItem('qasyq-rot-tab')||'week'}catch(e){start='week'}}
+go(start);
+}
+</script>
+</body>
+</html>
