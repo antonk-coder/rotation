@@ -161,7 +161,7 @@ footer{color:var(--mute);font-size:13px;padding-bottom:max(24px,env(safe-area-in
 .kbj div{background:var(--soft);border-radius:10px;padding:8px;text-align:center}
 .kbj b{display:block;font-family:Manrope,Inter,sans-serif;font-size:20px;line-height:1.1}
 .kbj span{font-size:12.5px;color:var(--mute)}
-.cp.dl{display:inline-flex;align-items:center;margin:6px 0 10px;background:var(--org);color:#1a1a1a;border-color:var(--org)}.cp:disabled{opacity:.6}
+.cp.dl{display:inline-flex;align-items:center;margin:6px 0 10px;background:var(--org);color:#1a1a1a;border-color:var(--org)}.cp:disabled{opacity:.6}.cp.dl.sm{min-height:34px;font-size:13px;margin:2px 0 8px}
 .cp{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--org);background:var(--card);color:var(--ink);font-weight:600;font-size:14px;cursor:pointer;margin-top:8px}
 @media(min-width:700px){#sheet{align-items:center}.sh{border-radius:18px;max-height:90svh}}
 </style>
@@ -289,59 +289,67 @@ const tbl=(rows,h)=>`<div class="scroll"><table class="tt"><thead><tr><th>№</t
 let XL=null;
 const loadX=()=>XL?Promise.resolve(XL):new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';s.onload=()=>{XL=window.XLSX;XL?ok(XL):no(new Error('xlsx'))};s.onerror=()=>no(new Error('xlsx'));document.head.appendChild(s)});
 const num=v=>{const x=String(v).replace(/\s/g,'').replace(',','.');return /^-?\d+(\.\d+)?$/.test(x)?+x:v};
-const ttkSheet=(X,name)=>{
- const t=TTK[name],m=MENU[name];const pair=WEEKS.flatMap(w=>w.pairs.map(p=>({...p,wn:w.n,from:w.from}))).find(p=>p.inn===name);
- const R=[],S=[],M=[];const F='Inter';
- const st={t:{font:{name:F,sz:15,bold:true}},g:{font:{name:F,sz:9,color:{rgb:'919191'}},alignment:{wrapText:true,vertical:'top'}},
-  pf:{font:{name:F,sz:11,bold:true},fill:{fgColor:{rgb:'FFF3E0'}}},out:{font:{name:F,sz:11,bold:true},fill:{fgColor:{rgb:'F57C00'}}},
-  h:{font:{name:F,sz:10,bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'1A1A1A'}},alignment:{horizontal:'center',vertical:'center'}},
-  c:{font:{name:F,sz:10},border:{top:{style:'thin',color:{rgb:'D9D9D9'}},bottom:{style:'thin',color:{rgb:'D9D9D9'}},left:{style:'thin',color:{rgb:'D9D9D9'}},right:{style:'thin',color:{rgb:'D9D9D9'}}}},
-  b:{font:{name:F,sz:10,bold:true},alignment:{vertical:'top'}},x:{font:{name:F,sz:10},alignment:{wrapText:true,vertical:'top'}}};
- const row=(cells,s,merge,h)=>{const r=R.length;R.push(cells);S.push(s);if(merge)M.push({s:{r,c:merge[0]},e:{r,c:merge[1]}});return r};
- const H=[];
+const XST=(()=>{const F='Inter',bd={style:'thin',color:{rgb:'D9D9D9'}};return{t:{font:{name:F,sz:15,bold:true}},g:{font:{name:F,sz:9,color:{rgb:'919191'}},alignment:{wrapText:true,vertical:'top'}},
+ pf:{font:{name:F,sz:11,bold:true},fill:{fgColor:{rgb:'FFF3E0'}}},out:{font:{name:F,sz:11,bold:true},fill:{fgColor:{rgb:'F57C00'}}},
+ h:{font:{name:F,sz:10,bold:true,color:{rgb:'FFFFFF'}},fill:{fgColor:{rgb:'1A1A1A'}},alignment:{horizontal:'center',vertical:'center'}},
+ c:{font:{name:F,sz:10},border:{top:bd,bottom:bd,left:bd,right:bd}},b:{font:{name:F,sz:10,bold:true},alignment:{vertical:'top'}},x:{font:{name:F,sz:10},alignment:{wrapText:true,vertical:'top'}}}})();
+const mkSheet=(X,fill)=>{
+ const R=[],S=[],M=[];
+ const row=(cells,s,merge)=>{const r=R.length;R.push(cells);S.push(s);if(merge)M.push({s:{r,c:merge[0]},e:{r,c:merge[1]}})};
+ fill(row);
+ const ws=X.utils.aoa_to_sheet(R);
+ R.forEach((r,i)=>{const s=XST[S[i]];if(!s)return;const n=Math.max(r.length,['h','c','pf','out'].includes(S[i])?5:r.length);for(let c=0;c<n;c++){const a=X.utils.encode_cell({r:i,c});if(!ws[a])ws[a]={t:'s',v:''};ws[a].s=(S[i]==='x'||S[i]==='g')&&c===0&&r.length>1?XST.b:s}});
+ ws['!merges']=M;ws['!cols']=[{wch:16},{wch:46},{wch:11},{wch:8},{wch:14}];
+ ws['!rows']=R.map((r,i)=>S[i]==='x'||S[i]==='g'?{hpt:Math.min(160,15*Math.ceil(String(r[1]||r[0]||'').length/(r.length===1?95:75)))}:null);
+ return ws;
+};
+const pairOf=name=>WEEKS.flatMap(w=>w.pairs.map(p=>({...p,wn:w.n,from:w.from}))).find(p=>p.inn===name);
+const todayS=()=>new Date().toLocaleDateString('ru-RU');
+/* ТТК полуфабриката — отдельный лист */
+const pfSheet=(X,name,f)=>mkSheet(X,row=>{
+ row([f.n],'t',[0,4]);
+ row([`Технологическая карта полуфабриката · для блюда «${name}» · QASYQ · выгружено ${todayS()}`],'g',[0,4]);
+ row([]);
+ row(['Норма закладки',f.base,'','Выход ПФ',f.y],'b');
+ row(['№','Ингредиент / ПФ','Кол-во','Ед.',''],'h');
+ f.rows.forEach((x,i)=>row([i+1,x[0],num(x[1]),x[2],''],'c'));
+ row([]);
+ if(f.t)row(['Технология',f.t],'x',[1,4]);
+ if(f.c)row(['Контроль',f.c],'x',[1,4]);
+});
+/* ТТК блюда: отдача одной порции, себестоимость, КБЖУ */
+const dishSheet=(X,name)=>mkSheet(X,row=>{
+ const t=TTK[name],m=MENU[name],pair=pairOf(name);
  row([name],'t',[0,4]);
- row([`Технико-технологическая карта QASYQ. ПФ — на 100 порций, отдача — на 1 порцию.${pair?` Ввод: неделя ${pair.wn}, с ${dm(pair.from)}, вместо «${pair.out}».`:''} Выгружено ${new Date().toLocaleDateString('ru-RU')}.`],'g',[0,4]);
+ row([`Технико-технологическая карта блюда · QASYQ${pair?` · ввод: неделя ${pair.wn}, с ${dm(pair.from)}, вместо «${pair.out}»`:''} · выгружено ${todayS()}. ТТК полуфабрикатов — на соседних листах.`],'g',[0,4]);
  if(pair&&pair.cost!=null)row([`Себестоимость порции ${pair.cost.toFixed(2)} ₸ (${pair.city||'макс. город'}) · цена при 35% (проект) ${P35(pair.cost).toLocaleString('ru-RU')} ₸`],'b',[0,4]);
  row([]);
- t.pfs.forEach(f=>{
-  row([f.n],'pf',[0,4]);
-  row(['Норма закладки',f.base,'','Выход ПФ',f.y],'b');
-  row(['№','Ингредиент / ПФ','Кол-во','Ед.',''],'h');
-  f.rows.forEach((x,i)=>row([i+1,x[0],num(x[1]),x[2],''],'c'));
-  if(f.t)row(['Технология',f.t],'x',[1,4]);
-  if(f.c)row(['Контроль',f.c],'x',[1,4]);
-  row([]);
- });
- if(t.sv&&t.sv.length){
-  row(['ОТДАЧА ОДНОЙ ПОРЦИИ'],'out',[0,4]);
-  row(['Выход блюда',t.out],'b',[1,4]);
-  row(['№','Компонент / ПФ','Кол-во','Ед.',''],'h');
-  t.sv.forEach((x,i)=>row([i+1,x[0],num(x[1]),x[2],''],'c'));
-  if(t.asm)row(['Сборка и подача',t.asm],'x',[1,4]);
-  if(t.note)row(['Примечание',t.note],'x',[1,4]);
-  row([]);
- }
- if(m){
-  const p=per100(m);
+ row(['ОТДАЧА ОДНОЙ ПОРЦИИ'],'out',[0,4]);
+ row(['Выход блюда',t.out],'b',[1,4]);
+ row(['№','Компонент / ПФ','Кол-во','Ед.',''],'h');
+ (t.sv||[]).forEach((x,i)=>row([i+1,x[0],num(x[1]),x[2],''],'c'));
+ if(t.asm)row(['Сборка и подача',t.asm],'x',[1,4]);
+ if(t.note)row(['Примечание',t.note],'x',[1,4]);
+ row([]);
+ if(m){const p=per100(m);
   row(['ДЛЯ МЕНЮ: СОСТАВ И КБЖУ'],'pf',[0,4]);
   row(['','Ккал','Белки, г','Жиры, г','Углеводы, г'],'h');
   row([`На порцию (${m.w?m.w+' г':'1 шт'})`,m.kcal,m.p,m.f,m.c],'c');
   if(p)row(['На 100 г',p.kcal,p.p,p.f,p.c],'c');
-  row(['Состав',m.d],'x',[1,4]);
- }
+  row(['Состав',m.d],'x',[1,4]);row([]);}
+ row(['Полуфабрикаты',t.pfs.map(f=>f.n).join('; ')],'x',[1,4]);
  row(['Источник',t.src],'g',[1,4]);
- const ws=X.utils.aoa_to_sheet(R);
- R.forEach((r,i)=>{const s=st[S[i]];if(!s)return;const n=Math.max(r.length,(S[i]==='h'||S[i]==='c'||S[i]==='pf'||S[i]==='out')?5:r.length);for(let c=0;c<n;c++){const a=X.utils.encode_cell({r:i,c});if(!ws[a])ws[a]={t:'s',v:''};ws[a].s=(S[i]==='x'||S[i]==='g')&&c===0&&r.length>1?st.b:s}});
- ws['!merges']=M;ws['!cols']=[{wch:16},{wch:46},{wch:11},{wch:8},{wch:14}];
- ws['!rows']=R.map((r,i)=>S[i]==='x'||S[i]==='g'?{hpt:Math.min(160,15*Math.ceil(String(r[1]||r[0]||'').length/(S[i]==='g'&&r.length===1?95:75)))}:null);
- return ws;
-};
+});
+/* все листы блюда: сначала блюдо, затем каждая ПФ отдельно */
+const addDish=(X,wb,name,used,pre)=>{X.utils.book_append_sheet(wb,dishSheet(X,name),sname((pre||'')+name,used));
+ TTK[name].pfs.forEach(f=>X.utils.book_append_sheet(wb,pfSheet(X,name,f),sname((pre||'')+f.n.replace(/\s*\((новый|существующая ПФ iiko)\)/,''),used)))};
 const sname=(n,used)=>{let s=n.replace(/[\\\/\?\*\[\]:]/g,'').replace(/[«»]/g,'').slice(0,31).trim();let k=2;while(used.has(s)){s=s.slice(0,28)+' '+k++}used.add(s);return s};
 const fname=s=>s.replace(/[«»"']/g,'').replace(/[^0-9A-Za-zА-Яа-яЁёӘәҒғҚқҢңӨөҰұҮүҺһІі ._-]/g,' ').replace(/\s+/g,' ').trim();
-const dlTTK=async(names,file,btn)=>{
+const dlTTK=async(names,file,btn,pfi)=>{
  const old=btn&&btn.textContent;if(btn){btn.disabled=true;btn.textContent='Готовлю файл…'}
  try{const X=await loadX();const wb=X.utils.book_new();const used=new Set();
-  names.filter(n=>TTK[n]).forEach(n=>X.utils.book_append_sheet(wb,ttkSheet(X,n),sname(n,used)));
+  if(pfi!=null){const f=TTK[names[0]].pfs[pfi];X.utils.book_append_sheet(wb,pfSheet(X,names[0],f),sname(f.n.replace(/\s*\((новый|существующая ПФ iiko)\)/,''),used))}
+  else{const ns=names.filter(n=>TTK[n]);ns.forEach((n,k)=>addDish(X,wb,n,used,ns.length>1?(k+1)+' ':''))}
   X.writeFile(wb,fname(file)+'.xlsx');if(btn)btn.textContent='Скачано'}
  catch(e){if(btn)btn.textContent='Не удалось — проверьте интернет'}
  finally{if(btn){btn.disabled=false;setTimeout(()=>{btn.textContent=old},2500)}}
@@ -352,7 +360,7 @@ const openT=name=>{
  const t=TTK[name];if(!t)return;
  const pair=WEEKS.flatMap(w=>w.pairs.map(p=>({...p,wn:w.n}))).find(p=>p.inn===name);
  sheetBody.innerHTML=`<h2 id="shT">${esc(name)}</h2>
- <button class="cp dl" data-dl="${esc(name)}">⬇ Скачать ТТК (Excel)</button>
+ <button class="cp dl" data-dl="${esc(name)}">⬇ Скачать все ТТК блюда (Excel)</button>
  <p class="shm">Выход блюда: <b>${esc(t.out)}</b>${pair?` · неделя ${pair.wn} · ${esc(pair.st)} · вместо «${esc(pair.out)}»`:''}</p>
  ${pair&&pair.cost!=null?`<p class="shm">Себестоимость ${pair.cost.toFixed(0)} ₸ · цена при 35% (проект): <b>${P35(pair.cost).toLocaleString('ru-RU')} ₸</b></p>`:''}
  ${MENU[name]?`<section class="pfb menu"><h3>Для меню: состав и КБЖУ</h3>
@@ -363,7 +371,7 @@ const openT=name=>{
   <p><b>Состав:</b> <span id="desc">${esc(MENU[name].d)}</span></p>
   <button class="cp" data-cp="${esc(MENU[name].d)}">Копировать состав</button>
   <p class="ctl2">КБЖУ расчётное: по закладке ТТК и справочным таблицам состава продуктов, с учётом выхода. Для этикетки подтвердить лабораторно.</p></section>`:''}
- ${t.pfs.map(f=>`<section class="pfb"><h3>${esc(f.n)}</h3>
+ ${t.pfs.map((f,fi)=>`<section class="pfb"><h3>${esc(f.n)}</h3><button class="cp dl sm" data-dl="${esc(name)}" data-pf="${fi}">⬇ Скачать эту ТТК</button>
   <div class="kv"><span>Норма закладки: <b>${esc(f.base)}</b></span><span>Выход ПФ: <b>${esc(f.y)}</b></span></div>
   ${tbl(f.rows,'Ингредиент / ПФ')}
   ${f.t?`<p><b>Технология.</b> ${esc(f.t)}</p>`:''}${f.c?`<p class="ctl2"><b>Контроль.</b> ${esc(f.c)}</p>`:''}</section>`).join('')}
@@ -374,7 +382,7 @@ const openT=name=>{
  sheetEl.querySelector('.close').focus();sheetBody.scrollTop=0;
 };
 const closeT=()=>{sheetEl.hidden=true;document.body.style.overflow='';lastFocus&&lastFocus.focus&&lastFocus.focus()};
-sheetEl.addEventListener('click',e=>{const d=e.target.closest('[data-dl]');if(d){dlTTK([d.dataset.dl],'ТТК '+d.dataset.dl,d);return}const c=e.target.closest('.cp');if(c){try{navigator.clipboard.writeText(c.dataset.cp).then(()=>{c.textContent='Скопировано'},()=>{c.textContent='Не удалось — выделите текст'})}catch(_){c.textContent='Не удалось — выделите текст'}return}if(e.target===sheetEl||e.target.closest('.close'))closeT()});
+sheetEl.addEventListener('click',e=>{const d=e.target.closest('[data-dl]');if(d){const pi=d.dataset.pf;if(pi!=null){const f=TTK[d.dataset.dl].pfs[+pi];dlTTK([d.dataset.dl],'ТТК '+f.n.replace(/\s*\((новый|существующая ПФ iiko)\)/,''),d,+pi)}else dlTTK([d.dataset.dl],'ТТК '+d.dataset.dl,d);return}const c=e.target.closest('.cp');if(c){try{navigator.clipboard.writeText(c.dataset.cp).then(()=>{c.textContent='Скопировано'},()=>{c.textContent='Не удалось — выделите текст'})}catch(_){c.textContent='Не удалось — выделите текст'}return}if(e.target===sheetEl||e.target.closest('.close'))closeT()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheetEl.hidden)closeT()});
 const V={week:()=>weekView(cur,before?'Ближайший ввод':'Эта неделя'),next:()=>weekView(cur+1,'Следующая'),plan:planView,dev:devView,bank:bankView};
 const view=document.getElementById('view');
