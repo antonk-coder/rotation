@@ -54,6 +54,7 @@ button{font:inherit;color:inherit}
       <button class="tab" role="tab" data-v="w3" id="t-w3">Неделя 3</button>
       <button class="tab" role="tab" data-v="w4" id="t-w4">Неделя 4</button>
       <button class="tab" role="tab" data-v="plan" id="t-plan">План 4 недели</button>
+      <button class="tab" role="tab" data-v="past" id="t-past">Блюда прошлых недель</button>
       <button class="tab" role="tab" data-v="dev" id="t-dev">В разработке</button>
       <button class="tab" role="tab" data-v="bank" id="t-bank">Банк</button>
     </nav>
@@ -75,6 +76,10 @@ main{padding-block:18px 40px}
 .in{background:var(--cream);border:1.5px solid var(--org)}
 .in b{font-weight:700}
 .gapb{background:#FFF3E0;border-left:4px solid var(--org)}
+.past{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.past li{background:var(--card);border-radius:10px;padding:12px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:baseline}
+.past .lnk{font-size:16px;font-weight:600}
+.past .meta{color:var(--mute);font-size:14px}
 .alts{grid-column:1/-1;border-top:1px dashed var(--line);padding-top:8px}.alts summary{cursor:pointer;font-weight:600;color:var(--org)}.alts ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}.alts li{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}.alts li .meta{flex-basis:100%;font-size:12.5px}
 .lab{display:block;font-size:13px;color:var(--mute);margin-bottom:2px}
 .arrow{align-self:center;font-size:22px;color:var(--org);font-weight:700}
@@ -228,7 +233,7 @@ const DEV=DEV_RAW.filter(d=>!planned.has(d[0])&&!alias[d[0]]).map(([name,cat,st,
 const fmtD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const dm=s=>fmtD(s).toLocaleDateString('ru-RU',{day:'numeric',month:'long'});
 const today=new Date();today.setHours(0,0,0,0);
-let cur=WEEKS.findIndex(w=>fmtD(w.from)>=new Date(today.getFullYear(),today.getMonth(),today.getDate()));
+let cur=WEEKS.findIndex(w=>fmtD(w.to)>=today); /* текущая — та, что идёт сейчас (ср–вт) */
 const before=today<fmtD(WEEKS[0].from);
 if(cur<0)cur=before?0:WEEKS.length-1;
 document.getElementById('stamp').innerHTML='Обновлено<br>'+UPDATED;
@@ -366,7 +371,7 @@ const pfSheet=(X,name,f)=>mkSheet(X,row=>{
 const dishSheet=(X,name)=>mkSheet(X,row=>{
  const t=TTK[name],m=MENU[name],pair=pairOf(name);
  row([name],'t',[0,4]);
- row([`Технико-технологическая карта блюда · QASYQ${pair?` · ввод: с ${dm(pair.from)}, вместо «${pair.out}»`:''} · выгружено ${todayS()}. ТТК полуфабрикатов — на соседних листах.`],'g',[0,4]);
+ row([`Технико-технологическая карта блюда · QASYQ${pair?` · ввод: с ${dm(pair.from)}${pastMode?'':`, вместо «${pair.out}»`}`:''} · выгружено ${todayS()}. ТТК полуфабрикатов — на соседних листах.`],'g',[0,4]);
  if(pair&&pair.cost!=null)row([`Себестоимость порции ${pair.cost.toFixed(2)} ₸ (${pair.city||'макс. город'}) · цена при 35% (проект) ${P35(pair.cost).toLocaleString('ru-RU')} ₸`],'b',[0,4]);
  row([]);
  row(['ОТДАЧА ОДНОЙ ПОРЦИИ'],'out',[0,4]);
@@ -400,14 +405,14 @@ const dlTTK=async(names,file,btn,pfi)=>{
  finally{if(btn){btn.disabled=false;setTimeout(()=>{btn.textContent=old},2500)}}
 };
 const sheetEl=document.getElementById('sheet'),sheetBody=document.getElementById('sheetBody');
-let lastFocus=null;
+let lastFocus=null;let pastMode=false;
 const openT=name=>{
  const t=TTK[name];if(!t)return;
  const pair=WEEKS.flatMap(w=>w.pairs.map(p=>({...p,wn:w.n,from:w.from}))).find(p=>p.inn===name);
  sheetBody.innerHTML=`<h2 id="shT">${esc(name)}</h2>
  ${t.draft?`<section class="pfb gapb"><h3>${esc(t.draft)}${t.gap?' — что доработать':''}</h3>${t.gap?`<p>${esc(t.gap)}</p>`:''}${t.note?`<p class="ctl2">${esc(t.note)}</p>`:''}<p class="ctl2">Источник: ${esc(t.src||'')}</p></section>`:''}
  <button class="cp dl" data-dl="${esc(name)}">⬇ Скачать все ТТК блюда (Excel)</button>
- <p class="shm">Выход блюда: <b>${esc(t.out)}</b>${pair?` · ввод ${dm(pair.from)} · ${esc(pair.st)} · вместо «${esc(pair.out)}»`:''}</p>
+ <p class="shm">Выход блюда: <b>${esc(t.out)}</b>${pair?` · ввод ${dm(pair.from)} · ${esc(pair.st)}${pastMode?'':` · вместо «${esc(pair.out)}»`}`:''}</p>
  ${pair&&pair.cost!=null?`<p class="shm">Себестоимость ${pair.cost.toFixed(0)} ₸ · цена при 35% (проект): <b>${P35(pair.cost).toLocaleString('ru-RU')} ₸</b></p>`:''}
  ${MENU[name]?`<section class="pfb menu"><h3>Для меню: состав и КБЖУ</h3>
   <div class="scroll"><table class="tt kt"><thead><tr><th></th><th class="num">Ккал</th><th class="num">Б, г</th><th class="num">Ж, г</th><th class="num">У, г</th></tr></thead><tbody>
@@ -430,7 +435,12 @@ const openT=name=>{
 const closeT=()=>{sheetEl.hidden=true;document.body.style.overflow='';lastFocus&&lastFocus.focus&&lastFocus.focus()};
 sheetEl.addEventListener('click',e=>{const d=e.target.closest('[data-dl]');if(d){const pi=d.dataset.pf;if(pi!=null){const f=TTK[d.dataset.dl].pfs[+pi];dlTTK([d.dataset.dl],'ТТК '+f.n.replace(/\s*\((новый|существующая ПФ iiko)\)/,''),d,+pi)}else dlTTK([d.dataset.dl],'ТТК '+d.dataset.dl,d);return}const c=e.target.closest('.cp');if(c){try{navigator.clipboard.writeText(c.dataset.cp).then(()=>{c.textContent='Скопировано'},()=>{c.textContent='Не удалось — выделите текст'})}catch(_){c.textContent='Не удалось — выделите текст'}return}if(e.target===sheetEl||e.target.closest('.close'))closeT()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheetEl.hidden)closeT()});
-const V={week:()=>weekView(cur,'Текущая неделя'),next:()=>weekView(cur+1,'Следующая'),w3:()=>weekView(cur+2,'Неделя 3'),w4:()=>weekView(cur+3,'Неделя 4'),plan:planView,dev:devView,bank:bankView};
+const pastView=()=>{const seen=new Set(),L=[],D={};
+ for(let i=cur-1;i>=0;i--)(WEEKS[i].pairs||[]).forEach(p=>{const n=p.inn;if(!n||/^—/.test(n)||/нужна отработка/i.test(n)||seen.has(n))return;seen.add(n);D[n]=WEEKS[i].from;L.push(n)});
+ return `<div class="vhead"><h2>Блюда прошлых недель</h2><span class="sub">${L.length} ${L.length===1?'блюдо':'блюд'}</span></div>
+ <p class="note">Блюда, введённые в прошлые недели. Список пополняется сам каждую среду. Нажмите на блюдо — откроется техкарта.</p>
+ ${L.length?`<ul class="past">${L.map(n=>`<li>${TTK[n]?`<button class="lnk" data-t="${esc(n)}">${esc(n)}</button><span class="meta">Ввод ${dm(D[n])}</span>`:`<b>${esc(n)}</b><span class="meta">Ввод ${dm(D[n])} · ТТК нет</span>`}</li>`).join('')}</ul>`:'<p class="empty">Пока пусто.</p>'}`};
+const V={week:()=>weekView(cur,'Текущая неделя'),next:()=>weekView(cur+1,'Следующая'),w3:()=>weekView(cur+2,'Неделя 3'),w4:()=>weekView(cur+3,'Неделя 4'),plan:planView,past:pastView,dev:devView,bank:bankView};
 const view=document.getElementById('view');
 const go=v=>{
  if(!V[v])v='week';
@@ -440,7 +450,7 @@ const go=v=>{
  try{localStorage.setItem('qasyq-rot-tab',v)}catch(e){}
 };
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{go(t.dataset.v);window.scrollTo(0,0)}));
-view.addEventListener('click',e=>{const dw=e.target.closest('[data-dlw]');if(dw){const w=WEEKS[+dw.dataset.dlw];dlTTK(w.pairs.map(p=>p.inn),'ТТК неделя '+w.n+' с '+dm(w.from),dw);return}const o=e.target.closest('[data-t]');if(o){openT(o.dataset.t);return}const b=e.target.closest('.f');if(!b)return;devF=b.dataset.f;go('dev')});
+view.addEventListener('click',e=>{const dw=e.target.closest('[data-dlw]');if(dw){const w=WEEKS[+dw.dataset.dlw];dlTTK(w.pairs.map(p=>p.inn),'ТТК неделя '+w.n+' с '+dm(w.from),dw);return}const o=e.target.closest('[data-t]');if(o){pastMode=!!o.closest('.past');openT(o.dataset.t);return}const b=e.target.closest('.f');if(!b)return;devF=b.dataset.f;go('dev')});
 view.addEventListener('input',e=>{if(e.target.id!=='q')return;devQ=e.target.value.trim().toLowerCase();document.getElementById('dl').innerHTML=devList().map(devCard).join('')||'<p class="empty">Ничего не найдено</p>'});
 window.addEventListener('hashchange',()=>go(location.hash.slice(1)));
 let start=location.hash.slice(1);
