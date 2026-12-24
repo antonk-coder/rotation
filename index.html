@@ -39,6 +39,7 @@ button{font:inherit;color:inherit}
 .stamp{font-size:13px;opacity:.85;text-align:right;white-space:nowrap}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
+.toprow{padding-bottom:8px}
 .tab{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1.5px solid #919191;background:transparent;color:#fff;font-weight:500;cursor:pointer}
 .tab[aria-selected=true]{background:var(--org);color:#1A1A1A;border-color:var(--org);font-weight:600}
 </style>
@@ -48,13 +49,13 @@ button{font:inherit;color:inherit}
       <div><h1><b>QASYQ</b> Ротация меню</h1><p>Что вводим, что выводим, что в разработке</p></div>
       <div class="stamp" id="stamp"></div>
     </div>
+    <div class="toprow"><button class="tab" data-v="past" id="t-past">Блюда прошлых недель</button></div>
     <nav class="tabs" role="tablist" aria-label="Разделы">
       <button class="tab" role="tab" data-v="week" id="t-week">Текущая неделя</button>
       <button class="tab" role="tab" data-v="next" id="t-next">Следующая</button>
       <button class="tab" role="tab" data-v="w3" id="t-w3">Неделя 3</button>
       <button class="tab" role="tab" data-v="w4" id="t-w4">Неделя 4</button>
       <button class="tab" role="tab" data-v="plan" id="t-plan">План 4 недели</button>
-      <button class="tab" role="tab" data-v="past" id="t-past">Блюда прошлых недель</button>
       <button class="tab" role="tab" data-v="dev" id="t-dev">В разработке</button>
       <button class="tab" role="tab" data-v="bank" id="t-bank">Банк</button>
     </nav>
